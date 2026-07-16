@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy — Verival</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    color: #1a1a1a;
+    background: #f7f7f8;
+    margin: 0;
+    padding: 20px;
+  }
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 32px 28px;
+    border-radius: 12px;
+  }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .updated { color: #6b7280; font-size: 14px; margin-bottom: 28px; }
+  h2 { font-size: 20px; margin-top: 32px; margin-bottom: 8px; }
+  p, li { font-size: 15px; }
+  a { color: #2563eb; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+  th, td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f4f6; }
+  blockquote {
+    background: #fef3c7;
+    border-left: 4px solid #f59e0b;
+    margin: 16px 0;
+    padding: 12px 16px;
+    font-size: 14px;
+  }
+  code { background: #f3f4f6; padding: 2px 5px; border-radius: 4px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Privacy Policy for Verival</h1>
+<p class="updated">Last updated: July 14, 2026</p>
+
+<p>This Privacy Policy describes how <strong>Verival</strong> ("we," "us," or "the App") collects, uses, and shares information when you use the Verival mobile application (the "App"). By creating an account or using the App, you agree to the practices described in this policy.</p>
+
+<blockquote>
+<strong>Important age notice:</strong> The App is not directed to children under 13 (or the equivalent minimum age in your jurisdiction). We do not knowingly collect personal information from children. If you believe a child has provided us with personal information, contact us at <a href="mailto:projectmail3139+legal@gmail.com">projectmail3139+legal@gmail.com</a> and we will delete it.
+</blockquote>
+
+<h2>1. Information We Collect</h2>
+
+<p><strong>Information you provide</strong></p>
+<ul>
+<li><strong>Account information:</strong> Email address and authentication identifier when you sign up with email/password, Sign in with Apple, or Google. If you use Sign in with Apple and choose to share your real email, we receive that email; if you choose to hide it, we receive only a relay address.</li>
+<li><strong>Item and price data:</strong> The item description, asking price, currency, and country/location you submit when requesting a price check.</li>
+<li><strong>Photos:</strong> Images you capture with the camera or select from your photo library to pre-fill item details or support a price check.</li>
+</ul>
+
+<p><strong>Information generated when you use the App</strong></p>
+<ul>
+<li><strong>Price check history:</strong> The item text, location, asking price, calculated fair price range, verdict, and a small set of public marketplace links that the App returned to you.</li>
+<li><strong>Credit balance and purchase history:</strong> The number of credits you hold and records of in-app purchases (processed by Apple and RevenueCat).</li>
+<li><strong>Negotiation conversations:</strong> The text of negotiation chat messages you exchange with the in-app AI assistant.</li>
+</ul>
+
+<p><strong>Automatically collected technical data</strong></p>
+<ul>
+<li>Device type, operating system version, locale, and an anonymous device identifier needed for authentication and abuse prevention.</li>
+<li>Crash and performance logs collected via standard platform tooling (App Store / Expo).</li>
+</ul>
+
+<h2>2. How We Use Information</h2>
+<ul>
+<li>To authenticate you, maintain your account, and authorize API requests.</li>
+<li>To run the price-check pipeline (image understanding, market-data lookup, and AI analysis) and return a result to you.</li>
+<li>To maintain your credit balance and entitlements after in-app purchases.</li>
+<li>To keep a history of your previous price checks so you can revisit them in the App.</li>
+<li>To detect fraud, abuse, and unauthorized use.</li>
+<li>To comply with legal obligations and enforce our Terms of Use.</li>
+</ul>
+<p>We do <strong>not</strong> use personal information to build third-party advertising profiles or sell personal information to third parties.</p>
+
+<h2>3. Third-Party Services That Process Your Data</h2>
+<p>The App relies on the following service providers. Each operates under its own privacy policy, and we only share the minimum data needed to provide the service.</p>
+
+<table>
+<thead><tr><th>Provider</th><th>Purpose</th><th>Data shared</th></tr></thead>
+<tbody>
+<tr><td><strong>Supabase</strong> (auth + database)</td><td>Account authentication and storage of your price-check history, credit balance, and negotiation messages</td><td>User ID, email, stored records</td></tr>
+<tr><td><strong>Google Gemini</strong> (AI inference)</td><td>Vision analysis of uploaded images and natural-language reasoning over your item and price inputs</td><td>Item text, location, asking price, image (when submitted)</td></tr>
+<tr><td><strong>Serper.dev</strong> (search aggregation)</td><td>Pulls public marketplace listings to inform the fair-price calculation</td><td>Item text and country; the search query is derived from these</td></tr>
+<tr><td><strong>Apple StoreKit / App Store</strong></td><td>Processes in-app purchases of credit packs</td><td>Purchase transaction details; Apple's policies apply</td></tr>
+<tr><td><strong>RevenueCat</strong></td><td>Manages entitlements and reconciles purchases across platforms</td><td>Anonymous app user ID, product IDs, transaction receipts</td></tr>
+<tr><td><strong>Sign in with Apple / Google</strong></td><td>Optional sign-in providers</td><td>Authentication token and email (per their policies)</td></tr>
+</tbody>
+</table>
+
+<p>When you submit a price check, the item text and image you provided may be transmitted to Google's Gemini API for processing. Please do not submit images or text containing information you would not want a third-party AI provider to process.</p>
+
+<h2>4. Tracking and Advertising</h2>
+<p>The App does <strong>not</strong> use Apple's App Tracking Transparency framework and does <strong>not</strong> engage in cross-app or cross-website tracking. We do not share data with advertising networks or data brokers.</p>
+
+<h2>5. Data Retention</h2>
+<ul>
+<li><strong>Account data and history:</strong> Retained for as long as your account is active. When you delete your account (see Section 7), your records in our database are removed.</li>
+<li><strong>Service provider data:</strong> Retained according to each provider's policy. For example, AI providers may retain inputs for a limited period under their own terms.</li>
+<li><strong>Transactional records:</strong> Purchase records are retained for as long as required by tax, accounting, and App Store rules.</li>
+</ul>
+
+<h2>6. Location</h2>
+<p>We collect the <strong>country or region</strong> you select in the App to target the marketplace search. We do not collect precise GPS location unless you explicitly grant that permission (currently the App does not request it).</p>
+
+<h2>7. Your Rights — Access, Correction, and Account Deletion</h2>
+<p>You can exercise the following rights from inside the App:</p>
+<ul>
+<li><strong>View and edit profile:</strong> From the profile/settings screen.</li>
+<li><strong>Delete account:</strong> Settings → <strong>Delete Account</strong>. This wipes your records from <code>public.users</code> and removes your credentials from Supabase Auth. The deletion is irreversible.</li>
+<li><strong>Export data:</strong> Email <a href="mailto:projectmail3139+privacy@gmail.com">projectmail3139+privacy@gmail.com</a> to request a copy of your data.</li>
+</ul>
+<p>If you are located in the European Economic Area, the United Kingdom, or California, you have additional statutory rights including the right to access, rectify, erase, restrict processing, data portability, and object to processing. To exercise these rights, contact <a href="mailto:projectmail3139+privacy@gmail.com">projectmail3139+privacy@gmail.com</a>.</p>
+
+<h2>8. Security</h2>
+<p>All network traffic between the App and our backend uses HTTPS/TLS. Authentication tokens are issued by Supabase Auth and sent only to our own backend, never directly to third-party providers. API keys for third-party services are stored server-side only.</p>
+<p>No method of transmission or storage is 100% secure. We cannot guarantee absolute security, but we work to protect your information using industry-standard practices.</p>
+
+<h2>9. Children's Privacy</h2>
+<p>The App is not intended for children under 13. We do not knowingly collect personal information from children. If you believe we have collected information from a child, contact <a href="mailto:projectmail3139+legal@gmail.com">projectmail3139+legal@gmail.com</a> so we can delete it.</p>
+
+<h2>10. International Data Transfers</h2>
+<p>Your information may be processed in countries other than your own, including the United States (where Supabase and Google are located). By using the App, you consent to these transfers in accordance with this Privacy Policy.</p>
+
+<h2>11. Changes to This Policy</h2>
+<p>We may update this Privacy Policy. When we do, we will revise the "Last updated" date above. Material changes will be communicated through the App or by email. Continued use of the App after a change means you accept the updated policy.</p>
+
+<h2>12. Contact</h2>
+<p>For privacy questions or requests, contact <a href="mailto:projectmail3139+privacy@gmail.com">projectmail3139+privacy@gmail.com</a>.</p>
+
+</div>
+</body>
+</html>

@@ -2,6 +2,7 @@ import json
 import logging
 from fastapi import FastAPI, HTTPException, Depends, Header
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 import os
 from models import PriceCheckPayload, NegotiationPayload, ScanImagePayload
 from services import search_serper, log_session, supabase, analyze_image_ocr, run_negotiate_chat, get_user_credits, deduct_credit
@@ -210,3 +211,21 @@ async def revenuecat_webhook(
         raise HTTPException(status_code=500, detail="Failed to increment credit balance")
         
     return {"status": "success", "credits_added": credits_to_add, "user_id": app_user_id}
+
+
+LEGAL_DIR = os.path.join(os.path.dirname(__file__), "legal")
+
+@app.get("/legal/privacy")
+async def privacy_policy():
+    return FileResponse(
+        os.path.join(LEGAL_DIR, "privacy.html"),
+        media_type="text/html",
+    )
+
+@app.get("/legal/terms")
+async def terms_of_use():
+    return FileResponse(
+        os.path.join(LEGAL_DIR, "terms.html"),
+        media_type="text/html",
+    )
+
