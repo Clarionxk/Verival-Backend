@@ -1,7 +1,6 @@
 fastapi
 uvicorn
-crewai
-google-genai
+httpx
 supabase
 pydantic
 python-dotenv

@@ -57,7 +57,7 @@ except Exception:
         supabase.rpc("increment_credits_secure", {
             "user_id": user_id,
             "amount": delta,
-            "api_secret": "super_secret_dealify_key_2026"
+            "api_secret": os.getenv("CREDITS_RPC_SECRET")
         }).execute()
         print("Reset test user credit balance to 1 using secure RPC.")
     except Exception as rpc_err:
@@ -77,7 +77,7 @@ except Exception as e:
 
 # 3. Simulate RevenueCat Webhook Purchase
 print("\n--- 3. Simulating RevenueCat Purchase Webhook ---")
-webhook_secret = os.getenv("REVENUECAT_WEBHOOK_SECRET", "super_secret_revenuecat_webhook_key_2026")
+webhook_secret = os.getenv("REVENUECAT_WEBHOOK_SECRET")
 webhook_headers = {
     "Authorization": f"Bearer {webhook_secret}",
     "Content-Type": "application/json"
@@ -161,7 +161,7 @@ try:
     supabase.rpc("increment_credits_secure", {
         "user_id": user_id,
         "amount": -current_bal,
-        "api_secret": "super_secret_dealify_key_2026"
+        "api_secret": os.getenv("CREDITS_RPC_SECRET")
     }).execute()
     print("Manually set test user credits to 0 using secure RPC.")
 except Exception as e:

@@ -57,139 +57,132 @@ def log_session(user_id: str, input_text: str, target_country: str, asking_price
     }, returning="minimal").execute()
     return data
 
-async def call_gemini(api_key: str, payload: dict, primary_model: str = "gemini-3.5-flash", fallback_model: str = "gemini-2.5-flash") -> dict:
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "google/gemini-2.5-flash")
+
+async def call_openrouter(messages: list, response_format: dict = None, timeout: float = 30.0) -> dict:
     import logging
+    api_key = os.getenv("OPENROUTER_API_KEY")
+    if not api_key:
+        return {"error": "OPENROUTER_API_KEY is not configured in .env"}
+
+    model = os.getenv("OPENROUTER_MODEL", "google/gemini-2.5-flash")
+    url = "https://openrouter.ai/api/v1/chat/completions"
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "HTTP-Referer": "https://verival-api.chopnplay.online",
+        "X-Title": "Verival",
+        "Content-Type": "application/json"
+    }
+    payload = {
+        "model": model,
+        "messages": messages,
+    }
+    if response_format:
+        payload["response_format"] = response_format
+
     async with httpx.AsyncClient() as client:
-        # Try primary model first
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{primary_model}:generateContent?key={api_key}"
         try:
-            response = await client.post(url, json=payload, timeout=3.0)
+            response = await client.post(url, json=payload, headers=headers, timeout=timeout)
             if response.status_code == 200:
-                return response.json()
-            elif response.status_code in [503, 429, 500]:
-                logging.warning(f"Primary model {primary_model} failed with status {response.status_code}. Retrying with fallback {fallback_model}...")
+                data = response.json()
+                content = data["choices"][0]["message"]["content"]
+                return {"content": content}
             else:
-                return {"error": f"Model API error: {response.status_code} - {response.text}"}
+                logging.error(f"OpenRouter error: {response.status_code} - {response.text}")
+                return {"error": f"OpenRouter API error {response.status_code}: {response.text}"}
         except Exception as e:
-            logging.warning(f"Primary model {primary_model} call failed with error: {e}. Retrying with fallback {fallback_model}...")
-        
-        # Fallback model
-        fallback_url = f"https://generativelanguage.googleapis.com/v1beta/models/{fallback_model}:generateContent?key={api_key}"
-        try:
-            response = await client.post(fallback_url, json=payload, timeout=30.0)
-            if response.status_code == 200:
-                return response.json()
-            return {"error": f"Fallback Model API error: {response.status_code} - {response.text}"}
-        except Exception as e:
-            return {"error": f"Fallback Model call failed: {e}"}
+            logging.error(f"OpenRouter request failed: {e}")
+            return {"error": f"OpenRouter request failed: {repr(e)}"}
 
 async def analyze_image_ocr(image_base64: str) -> dict:
-    gemini_api_key = os.getenv("GEMINI_API_KEY")
-    if not gemini_api_key:
-        return {"error": "Gemini API key not configured"}
-    
-    prompt = """
-    Analyze this image of a product, listing, or invoice. Extract:
-    1. The name/description of the item (be specific, include brand and model if possible, keep it short).
-    2. The asking price (a number only). If not present, return null.
-    3. The currency code (3 letters, e.g. USD, EGP, EUR). Default to USD if not found.
-    4. The country location (e.g. Egypt, USA, Germany) if any clues exist, otherwise null.
-    
-    Output strictly as JSON in this format:
-    {
-      "item_name": "name",
-      "asking_price": 100.0,
-      "currency": "USD",
-      "location": "location"
-    }
-    """
-    
-    payload = {
-        "contents": [
-            {
-                "parts": [
-                    {"text": prompt},
-                    {
-                        "inlineData": {
-                            "mimeType": "image/jpeg",
-                            "data": image_base64
-                        }
-                    }
-                ]
-            }
-        ],
-        "generationConfig": {
-            "responseMimeType": "application/json"
+    prompt = """Analyze this image of a product, listing, or invoice. Extract:
+1. The name/description of the item (be specific, include brand and model if possible, keep it short).
+2. The asking price (a number only). If not present, return null.
+3. The currency code (3 letters, e.g. USD, EGP, EUR). Default to USD if not found.
+4. The country location (e.g. Egypt, USA, Germany) if any clues exist, otherwise null.
+
+Output strictly as JSON in this format:
+{
+  "item_name": "name",
+  "asking_price": 100.0,
+  "currency": "USD",
+  "location": "location"
+}
+"""
+    if not image_base64.startswith("data:"):
+        image_url = f"data:image/jpeg;base64,{image_base64}"
+    else:
+        image_url = image_base64
+
+    messages = [
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": prompt},
+                {"type": "image_url", "image_url": {"url": image_url}}
+            ]
         }
-    }
-    
-    result = await call_gemini(gemini_api_key, payload)
+    ]
+
+    result = await call_openrouter(messages, response_format={"type": "json_object"})
     if "error" in result:
         return result
-    
+
+    content = result.get("content", "")
     try:
-        text_output = result["candidates"][0]["content"]["parts"][0]["text"]
-        return json.loads(text_output.strip())
+        if "```json" in content:
+            content = content.split("```json")[1].split("```")[0].strip()
+        elif "```" in content:
+            content = content.split("```")[1].split("```")[0].strip()
+        return json.loads(content.strip())
     except Exception as e:
-        return {"error": f"Failed to parse model output: {e}"}
+        return {"error": f"Failed to parse model output: {e}. Raw content: {content}"}
 
 async def run_negotiate_chat(messages: list, item_name: str, asking_price: float, currency: str,
                              location: str, fair_min: float, fair_max: float, seller_type: str) -> dict:
-    gemini_api_key = os.getenv("GEMINI_API_KEY")
-    if not gemini_api_key:
-        return {"error": "Gemini API key not configured"}
+    system_instruction = f"""You are roleplaying as the seller of an item.
+Item: {item_name}
+Your original asking price: {asking_price} {currency}
+Location: {location}
+Seller Personality: {seller_type} (e.g. stubborn, urgent, or reasonable)
 
-    system_instruction = f"""
-    You are roleplaying as the seller of an item.
-    Item: {item_name}
-    Your original asking price: {asking_price} {currency}
-    Location: {location}
-    Seller Personality: {seller_type} (e.g. stubborn, urgent, or reasonable)
+The user is the buyer trying to negotiate the price down.
+Keep your response concise, realistic, and stay strictly in character as a human seller. Do not reveal that you are an AI.
+The true fair market range of the item is between {fair_min} and {fair_max} {currency}, but you don't know that explicitly unless the buyer presents solid facts.
+If the seller type is 'urgent', you are more likely to agree to a lower price quickly.
+If 'stubborn', you will fight hard for your asking price and bring up excuses.
+If 'reasonable', you are polite and open to meeting in the middle.
 
-    The user is the buyer trying to negotiate the price down.
-    Keep your response concise, realistic, and stay strictly in character as a human seller. Do not reveal that you are an AI.
-    The true fair market range of the item is between {fair_min} and {fair_max} {currency}, but you don't know that explicitly unless the buyer presents solid facts.
-    If the seller type is 'urgent', you are more likely to agree to a lower price quickly.
-    If 'stubborn', you will fight hard for your asking price and bring up excuses.
-    If 'reasonable', you are polite and open to meeting in the middle.
+Also, calculate a hidden "feedback" for the user. Constructively critique their negotiation strategy in 1-2 sentences. 
+Explain what they did well or how they can improve (e.g. "Good job referencing market values, but try pointing out potential repair costs to lower the price further").
 
-    Also, calculate a hidden "feedback" for the user. Constructively critique their negotiation strategy in 1-2 sentences. 
-    Explain what they did well or how they can improve (e.g. "Good job referencing market values, but try pointing out potential repair costs to lower the price further").
+Output strictly as JSON in this format:
+{{
+  "reply": "Seller's reply text",
+  "feedback": "Feedback tip for the buyer"
+}}
+"""
 
-    Output strictly as JSON in this format:
-    {{
-      "reply": "Seller's reply text",
-      "feedback": "Feedback tip for the buyer"
-    }}
-    """
-
-    gemini_messages = []
+    formatted_messages = [{"role": "system", "content": system_instruction}]
     for msg in messages:
-        role = "user" if msg.role == "user" else "model"
-        gemini_messages.append({
-            "role": role,
-            "parts": [{"text": msg.content}]
-        })
+        role = getattr(msg, "role", "user")
+        content = getattr(msg, "content", "")
+        formatted_messages.append({"role": role, "content": content})
 
-    payload = {
-        "contents": gemini_messages,
-        "systemInstruction": {
-            "parts": [{"text": system_instruction}]
-        },
-        "generationConfig": {
-            "responseMimeType": "application/json"
-        }
-    }
-
-    result = await call_gemini(gemini_api_key, payload)
+    result = await call_openrouter(formatted_messages, response_format={"type": "json_object"})
     if "error" in result:
         return result
 
+    content = result.get("content", "")
     try:
-        text_output = result["candidates"][0]["content"]["parts"][0]["text"]
-        return json.loads(text_output.strip())
+        if "```json" in content:
+            content = content.split("```json")[1].split("```")[0].strip()
+        elif "```" in content:
+            content = content.split("```")[1].split("```")[0].strip()
+        return json.loads(content.strip())
     except Exception as e:
-        return {"error": f"Failed to parse negotiation output: {e}"}
+        return {"error": f"Failed to parse negotiation output: {e}. Raw content: {content}"}
 
 def get_user_credits(user_id: str) -> int:
     if not supabase:
@@ -213,7 +206,7 @@ def deduct_credit(user_id: str) -> int:
         supabase.rpc("increment_credits_secure", {
             "user_id": user_id,
             "amount": -1,
-            "api_secret": "super_secret_dealify_key_2026"
+            "api_secret": os.getenv("CREDITS_RPC_SECRET")
         }).execute()
         
         # Return new balance

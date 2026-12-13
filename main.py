@@ -155,7 +155,12 @@ PRODUCT_CREDITS_MAP = {
     "50_credits_pack": 50
 }
 
-REVENUECAT_WEBHOOK_SECRET = os.getenv("REVENUECAT_WEBHOOK_SECRET", "super_secret_revenuecat_webhook_key_2026")
+REVENUECAT_WEBHOOK_SECRET = os.getenv("REVENUECAT_WEBHOOK_SECRET")
+CREDITS_RPC_SECRET = os.getenv("CREDITS_RPC_SECRET")
+if not REVENUECAT_WEBHOOK_SECRET:
+    logging.warning("REVENUECAT_WEBHOOK_SECRET is not set — all RevenueCat webhooks will be rejected.")
+if not CREDITS_RPC_SECRET:
+    logging.warning("CREDITS_RPC_SECRET is not set — all credit grants and deductions will fail.")
 
 @app.get("/api/credits")
 async def get_credits(user_id: str = Depends(get_current_user)):
@@ -186,6 +191,12 @@ async def revenuecat_webhook(
     
     if not app_user_id or not product_id or not transaction_id:
         raise HTTPException(status_code=400, detail="Missing required fields in payload")
+
+    # Never grant credits for unknown product IDs (previously fell back to 5 silently)
+    credits_to_add = PRODUCT_CREDITS_MAP.get(product_id)
+    if credits_to_add is None:
+        logging.warning(f"Webhook for unknown product_id {product_id} ignored")
+        return {"status": "ignored", "reason": f"Unknown product_id {product_id}"}
         
     # Replay protection
     try:
@@ -193,18 +204,17 @@ async def revenuecat_webhook(
             "transaction_id": transaction_id,
             "user_id": app_user_id,
             "product_id": product_id,
-            "credits_added": PRODUCT_CREDITS_MAP.get(product_id, 5)
+            "credits_added": credits_to_add
         }, returning="minimal").execute()
     except Exception as e:
         logging.warning(f"Transaction {transaction_id} already processed or duplicate: {e}")
         return {"status": "duplicate", "transaction_id": transaction_id}
         
-    credits_to_add = PRODUCT_CREDITS_MAP.get(product_id, 5)
     try:
         supabase.rpc("increment_credits_secure", {
             "user_id": app_user_id,
             "amount": credits_to_add,
-            "api_secret": "super_secret_dealify_key_2026"
+            "api_secret": CREDITS_RPC_SECRET
         }).execute()
     except Exception as e:
         logging.error(f"Failed to increment credits for user {app_user_id}: {e}")
